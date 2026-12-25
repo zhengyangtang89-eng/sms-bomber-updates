@@ -19,11 +19,16 @@
   .badge{background:var(--card2);border:1px solid var(--line);color:var(--muted);
          padding:6px 10px;border-radius:999px;font-size:12px;white-space:nowrap}
   .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0}
-  .pool-update{max-width:420px;margin:0 0 14px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
-  .pool-update summary{cursor:pointer;color:var(--muted);font-size:13px;font-weight:600;outline:none;user-select:none}
+  .pool-update{display:inline-block;width:fit-content;max-width:100%;margin:0 0 14px;background:var(--card);border:1px solid var(--line);border-radius:9px;padding:6px 10px}
+  .pool-update[open]{display:block;width:min(420px,100%)}
+  .pool-update summary{cursor:pointer;color:var(--muted);font-size:12px;font-weight:600;outline:none;user-select:none;white-space:nowrap}
   .pool-update summary:hover{color:var(--text)}
   .pool-update .pu-body{display:grid;gap:8px;margin-top:10px}
   .pool-update .hint{margin-top:0}
+  details.advanced{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+  details.advanced summary{cursor:pointer;color:var(--muted);font-size:12px;font-weight:600;outline:none;user-select:none}
+  details.advanced summary:hover{color:var(--text)}
+  details.advanced .adv-body{margin-top:10px}
   .card h2{font-size:14px;margin:0 0 12px;color:var(--muted);font-weight:600;letter-spacing:.5px}
   .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
   @media(max-width:760px){.grid{grid-template-columns:repeat(2,1fr)}}
@@ -138,27 +143,34 @@
         <div class="hint">例如 300 = 5 分钟；跑完一轮后等待再开始下一轮。</div>
       </div>
       <div>
-        <label>并发线程</label>
-        <input id="threads" type="number" value="20" min="1" max="64">
-        <div class="hint">配合 RPM 使用；RPM 设置很低时并发再高也按 RPM 排队。</div>
-      </div>
-      <div>
         <label><input type="checkbox" id="deviceMode" checked> 多设备会话</label>
         <div class="hint">每个请求轮换独立 CookieJar、UA、DeviceID；配合代理轮换 = 设备 + IP 双隔离。</div>
       </div>
-      <div>
-        <label>单请求超时（秒）</label>
-        <input id="timeout" type="number" value="6" min="1" max="60">
-      </div>
-      <div>
-        <label>接口上限（0 = 全部）</label>
-        <input id="limit" type="number" value="0" min="0" step="1">
-      </div>
-      <div>
-        <label>过滤关键字（留空 = 全部）</label>
-        <input id="filter" placeholder="例如 kimi,ai,edu">
-      </div>
     </div>
+    <details class="advanced">
+      <summary>高级设置（并发线程 / 超时 / 接口上限 / 过滤关键字）</summary>
+      <div class="adv-body">
+        <div class="grid">
+          <div>
+            <label>并发线程</label>
+            <input id="threads" type="number" value="20" min="1" max="64">
+            <div class="hint">配合 RPM 使用；RPM 设置很低时并发再高也按 RPM 排队。</div>
+          </div>
+          <div>
+            <label>单请求超时（秒）</label>
+            <input id="timeout" type="number" value="6" min="1" max="60">
+          </div>
+          <div>
+            <label>接口上限（0 = 全部）</label>
+            <input id="limit" type="number" value="0" min="0" step="1">
+          </div>
+          <div>
+            <label>过滤关键字（留空 = 全部）</label>
+            <input id="filter" placeholder="例如 kimi,ai,edu">
+          </div>
+        </div>
+      </div>
+    </details>
     <div class="actions">
       <button id="startBtn" class="main">开始发送</button>
       <button id="stopBtn" class="ghost stop" disabled>停止</button>
