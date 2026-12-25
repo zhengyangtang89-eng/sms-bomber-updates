@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>短信测压控制台 · 本地版</title>
+<style>
+  :root{
+    --bg:#0e1116; --card:#151a22; --card2:#1b2230; --line:#2a3444;
+    --text:#e8edf5; --muted:#8b98aa; --accent:#ff6b2c; --ok:#39d98a; --bad:#ff5d5d;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1200px 600px at 80% -10%,#2a1a12 0,transparent 55%),var(--bg);
+       color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;}
+  .wrap{max-width:1080px;margin:0 auto;padding:22px 16px 60px}
+  header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:18px}
+  h1{font-size:22px;margin:0;letter-spacing:.5px}
+  .sub{color:var(--muted);font-size:13px;margin-top:6px}
+  .badge{background:var(--card2);border:1px solid var(--line);color:var(--muted);
+         padding:6px 10px;border-radius:999px;font-size:12px;white-space:nowrap}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0}
+  .pool-update{max-width:420px;margin:0 0 14px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+  .pool-update summary{cursor:pointer;color:var(--muted);font-size:13px;font-weight:600;outline:none;user-select:none}
+  .pool-update summary:hover{color:var(--text)}
+  .pool-update .pu-body{display:grid;gap:8px;margin-top:10px}
+  .pool-update .hint{margin-top:0}
+  .card h2{font-size:14px;margin:0 0 12px;color:var(--muted);font-weight:600;letter-spacing:.5px}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  @media(max-width:760px){.grid{grid-template-columns:repeat(2,1fr)}}
+  label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+  input,select{width:100%;background:#0d1219;border:1px solid var(--line);color:var(--text);
+    border-radius:10px;padding:10px 11px;font-size:14px;outline:none}
+  input:focus{border-color:var(--accent);box-shadow:0 0 0 2px rgba(255,107,44,.14)}
+  .hint{font-size:11px;color:#657286;margin-top:6px;line-height:1.5}
+  .taskrow{display:flex;gap:8px;align-items:center;padding:8px 4px;border-bottom:1px solid var(--line);font-size:12px}
+  .taskrow.active{background:#1b2230;border-radius:8px}
+  .taskrow .tid{width:62px;color:var(--muted);font-family:monospace}
+  .taskrow .tst{width:84px}
+  .taskrow .tprog{width:84px;color:var(--muted)}
+  .taskrow .tphone{flex:1;color:var(--muted)}
+  .taskrow .tactions{display:flex;gap:6px}
+  button.mini{background:#0d1219;border:1px solid var(--line);color:var(--text);border-radius:7px;padding:4px 7px;font-size:11px;cursor:pointer}
+  button.mini.danger{color:#ff8a8a;border-color:#5b2b2b}
+  .presets{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .preset{background:#0d1219;border:1px solid var(--line);color:var(--muted);
+    border-radius:8px;padding:5px 8px;font-size:12px;cursor:pointer}
+  .preset:hover,.preset.on{border-color:var(--accent);color:var(--accent)}
+  .actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+  button.main{background:var(--accent);color:#120a05;border:0;border-radius:10px;padding:11px 20px;
+    font-weight:700;font-size:14px;cursor:pointer}
+  button.main:disabled{background:#4b3a31;color:#806f66;cursor:not-allowed}
+  button.ghost{background:transparent;border:1px solid var(--line);color:var(--text);
+    border-radius:10px;padding:10px 16px;cursor:pointer;font-size:14px}
+  button.ghost:disabled{opacity:.45;cursor:not-allowed}
+  button.stop{border-color:#6b2b2b;color:#ff8b8b}
+  .status{font-size:13px;color:var(--muted);margin-left:auto}
+  .progress{height:8px;background:#0d1219;border-radius:999px;overflow:hidden;margin-top:12px;border:1px solid var(--line)}
+  .bar{height:100%;width:0;background:linear-gradient(90deg,#ff8a3d,#ff4d2e);transition:width .3s}
+  .stats{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px;font-size:13px;color:var(--muted)}
+  .stats b{color:var(--text);font-size:15px}
+  .stats .ok b{color:var(--ok)} .stats .bad b{color:var(--bad)}
+  .log{height:420px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:#0b0f15;
+       font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;line-height:1.6;padding:8px 10px}
+  .row{display:flex;gap:8px;padding:3px 0;border-bottom:1px dashed #1b2330;white-space:nowrap;overflow:hidden}
+  .row:last-child{border-bottom:0}
+  .tag{width:22px;flex:none}
+  .st{width:38px;flex:none;color:var(--muted)}
+  .desc{width:180px;flex:none;color:#a9b7ca;overflow:hidden;text-overflow:ellipsis}
+  .body{flex:1;overflow:hidden;text-overflow:ellipsis;color:#7f8ea3}
+  .row.ok .tag{color:var(--ok)} .row.err .tag{color:var(--bad)}
+  .empty{color:#4e5a6b;padding:18px 2px}
+  .foot{color:#596678;font-size:11px;line-height:1.7;margin-top:12px}
+  a{color:#ff9a63}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <details class="pool-update" id="poolUpdate">
+    <summary>接口池更新（远程）</summary>
+    <div class="pu-body">
+      <div>
+        <label>选择接口池 JSON</label>
+        <input type="file" id="poolFile" accept=".json,application/json">
+      </div>
+      <div>
+        <label>更新口令（可选）</label>
+        <input id="poolToken" placeholder="服务端设置 SMS_ADMIN_TOKEN 时填写">
+      </div>
+      <div>
+        <button id="uploadPoolBtn" class="ghost" type="button">上传并替换接口池</button>
+      </div>
+      <div class="hint" id="poolUploadHint">上传后会立即替换服务端 api_final.json；正在运行的任务不受影响，新任务使用新池。</div>
+    </div>
+  </details>
+
+  <header>
+    <div>
+      <h1>短信测压控制台 <span style="color:var(--accent)">·</span> 本地版</h1>
+      <div class="sub">当前只保留一个最终清理池（合并去重后按实际回执筛选）；RPM 控制每分钟激发数量。</div>
+    </div>
+    <div class="badge" id="endpointBadge">接口池加载中…</div>
+  </header>
+
+  <div class="card">
+    <h2>任务设置</h2>
+    <div class="grid">
+      <div>
+        <label>接口池</label>
+        <select id="pool"></select>
+        <div class="hint" id="poolHint">最终池加载中…</div>
+        <div class="hint" id="proxyHint">代理：未启用</div>
+      </div>
+      <div>
+        <label>手机号</label>
+        <input id="phone" type="tel" value="" inputmode="numeric" autocomplete="off" placeholder="11 位手机号">
+        <div class="hint">粘贴带空格的号码会自动去空格，如 123 4567 8910 → 12345678910</div>
+      </div>
+      <div>
+        <label>每分钟激发接口数 (RPM)</label>
+        <input id="rpm" type="number" value="60" min="0" max="6000" step="10">
+        <div class="presets" id="presets">
+          <button type="button" class="preset" data-rpm="30">30/分</button>
+          <button type="button" class="preset" data-rpm="60">60/分</button>
+          <button type="button" class="preset" data-rpm="120">120/分</button>
+          <button type="button" class="preset" data-rpm="300">300/分</button>
+          <button type="button" class="preset" data-rpm="600">600/分</button>
+        </div>
+        <div class="hint">60 = 平均每秒 1 个接口；0 = 不限速；服务端均匀节流，不会一口气全打出去。</div>
+      </div>
+      <div>
+        <label>轮数（0 = 无限）</label>
+        <input id="rounds" type="number" value="1" min="0" max="1000">
+        <div class="hint">每轮遍历所选接口一次；0 = 一直循环，直到点停止。</div>
+      </div>
+      <div>
+        <label>轮间等待（秒）</label>
+        <input id="interval" type="number" value="0" min="0" max="86400" step="1">
+        <div class="hint">例如 300 = 5 分钟；跑完一轮后等待再开始下一轮。</div>
+      </div>
+      <div>
+        <label>并发线程</label>
+        <input id="threads" type="number" value="20" min="1" max="64">
+        <div class="hint">配合 RPM 使用；RPM 设置很低时并发再高也按 RPM 排队。</div>
+      </div>
+      <div>
+        <label><input type="checkbox" id="deviceMode" checked> 多设备会话</label>
+        <div class="hint">每个请求轮换独立 CookieJar、UA、DeviceID；配合代理轮换 = 设备 + IP 双隔离。</div>
+      </div>
+      <div>
+        <label>单请求超时（秒）</label>
+        <input id="timeout" type="number" value="6" min="1" max="60">
+      </div>
+      <div>
+        <label>接口上限（0 = 全部）</label>
+        <input id="limit" type="number" value="0" min="0" step="1">
+      </div>
+      <div>
+        <label>过滤关键字（留空 = 全部）</label>
+        <input id="filter" placeholder="例如 kimi,ai,edu">
+      </div>
+    </div>
+    <div class="actions">
+      <button id="startBtn" class="main">开始发送</button>
+      <button id="stopBtn" class="ghost stop" disabled>停止</button>
+      <button id="refreshBtn" class="ghost">刷新接口数</button>
+      <div class="status" id="statusText">待机</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>后台任务 <span class="hint">（关闭网页不影响；可分别暂停/继续/停止）</span></h2>
+    <div id="taskList">加载中…</div>
+  </div>
+
+  <div class="card">
+    <h2>任务进度</h2>
+    <div class="progress"><div class="bar" id="bar"></div></div>
+    <div class="stats">
+      <div>任务 <b id="taskId">-</b></div>
+      <div>状态 <b id="taskStatus">-</b></div>
+      <div>进度 <b id="doneTotal">0 / 0</b></div>
+      <div class="ok">HTTP 2xx <b id="okCount">0</b></div>
+      <div class="bad">失败 <b id="failCount">0</b></div>
+      <div>RPM <b id="rpmShow">-</b></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>请求日志（最新 200 条，倒序，含轮次）</h2>
+    <div class="log" id="log"><div class="empty">暂无日志</div></div>
+  </div>
+
+  <div class="foot">
+    说明：任务在云电脑服务端后台运行，关闭本网页、断开映射连接都不会停止；重新打开页面会自动恢复最近任务。<br>
+    轮间等待（秒）用于多轮任务：例如轮数 0 + 等待 300，就是每 5 分钟自动开始下一轮，直到点停止。<br>
+    多设备会话：每个请求使用独立 Cookie/UA/DeviceID；再启用代理轮换时，同时切换设备会话和出口 IP。<br>
+    远程更新：页面上传 JSON 池后会立即替换服务端当前池；也可直接 POST /api/pool。<br>
+    后台任务：多个任务独立运行，可在“后台任务”区域分别查看、暂停、继续、停止，互不影响。<br>
+    RPM 限的是 HTTP 请求次数，不是“实际到达短信条数”。接口返回 200 也可能因风控/验证码/重复发送而没到账，以手机实际收到为准。<br>
+    如果页面由手机浏览器打开，请把服务端监听在 <code>0.0.0.0</code>，再用电脑/手机访问对应 IP。
+  </div>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+let taskId = null, timer = null;
+let lastRendered = 0;
+
+function setStatus(text){ $('statusText').textContent = text; }
+
+function updatePoolBadge(){
+  const sel = $('pool');
+  const opt = sel.options[sel.selectedIndex];
+  if(!opt){ $('endpointBadge').textContent = '接口池加载失败'; return; }
+  $('endpointBadge').textContent = `接口池：${opt.textContent}`;
+  $('poolHint').textContent = opt.textContent;
+}
+
+async function loadOptions(){
+  try{
+    const r = await fetch('/api/options');
+    const j = await r.json();
+    const sel = $('pool');
+    if(j.pools && j.pools.length){
+      sel.innerHTML = j.pools.map(p =>
+        `<option value="${p.id}" ${p.default ? 'selected' : ''}>${p.label}（${p.count}）</option>`
+      ).join('');
+      sel.onchange = updatePoolBadge;
+      updatePoolBadge();
+    } else {
+      $('endpointBadge').textContent = `接口池：${j.endpoints} 条`;
+    }
+    if (!$('rpm').value) $('rpm').value = j.rpm ?? 60;
+    const px = j.proxy || {};
+    $('proxyHint').textContent = px.enabled
+      ? `代理：${px.count} 个，每 ${px.interval}s 切换一次 IP`
+      : '代理：未启用（启动时加 --proxy-file proxies.txt --proxy-interval 5）';
+  }catch(e){
+    $('endpointBadge').textContent = '接口池加载失败';
+    $('poolHint').textContent = '接口池加载失败';
+    $('proxyHint').textContent = '代理：加载失败';
+  }
+}
+
+$('presets').addEventListener('click', e => {
+  const btn = e.target.closest('.preset');
+  if(!btn) return;
+  $('rpm').value = btn.dataset.rpm;
+  document.querySelectorAll('.preset').forEach(b => b.classList.toggle('on', b === btn));
+});
+
+function normalizePhone(v){
+  let d = String(v || '').replace(/\D/g, '');
+  if (d.length === 15 && d.startsWith('0086')) d = d.slice(4);
+  else if (d.length === 13 && d.startsWith('86')) d = d.slice(2);
+  else if (d.length === 12 && d.startsWith('086')) d = d.slice(3);
+  return d.slice(0, 11);
+}
+
+const phoneEl = $('phone');
+phoneEl.addEventListener('input', () => {
+  const p = normalizePhone(phoneEl.value);
+  if (phoneEl.value !== p) phoneEl.value = p;
+});
+phoneEl.addEventListener('paste', (e) => {
+  e.preventDefault();
+  const text = (e.clipboardData || window.clipboardData).getData('text');
+  phoneEl.value = normalizePhone(text);
+});
+
+$('uploadPoolBtn').onclick = async () => {
+  const f = $('poolFile').files[0];
+  if(!f){ alert('请选择 JSON 接口池文件'); return; }
+  let data;
+  try{
+    data = JSON.parse(await f.text());
+  }catch(e){
+    alert('JSON 格式错误：' + e.message);
+    return;
+  }
+  $('poolUploadHint').textContent = '上传中…';
+  try{
+    const headers = {'Content-Type': 'application/json'};
+    const tok = $('poolToken').value.trim();
+    if(tok) headers['X-Admin-Token'] = tok;
+    const r = await fetch('/api/pool', {method:'POST', headers, body: JSON.stringify(data)});
+    const j = await r.json();
+    if(!r.ok) throw new Error(j.error || '上传失败');
+    $('poolUploadHint').textContent = `已更新：${j.endpoints} 条 · ${new Date().toLocaleTimeString()}`;
+    alert(`接口池已更新，共 ${j.endpoints} 条`);
+    await loadOptions();
+  }catch(e){
+    $('poolUploadHint').textContent = '上传失败：' + e.message;
+    alert('上传失败：' + e.message);
+  }
+};
+
+async function startTask(){
+  const phone = normalizePhone($('phone').value);
+  $('phone').value = phone;
+  if(!/^1[3-9]\d{9}$/.test(phone)){ alert('请输入正确的 11 位手机号'); return; }
+  const roundsRaw = $('rounds').value.trim();
+  const rounds = roundsRaw === '' ? 1 : Math.max(0, parseInt(roundsRaw, 10));
+  const interval = Math.max(0, parseInt($('interval').value || '0', 10));
+  const body = {
+    pool: $('pool').value,
+    phone: phone,
+    rpm: Number($('rpm').value || 0),
+    rounds: rounds,
+    interval: interval,
+    device_mode: $('deviceMode').checked ? 'session' : 'off',
+    threads: Number($('threads').value || 20),
+    timeout: Number($('timeout').value || 6),
+    limit: Number($('limit').value || 0),
+    filter: $('filter').value.trim()
+  };
+  $('startBtn').disabled = true;
+  $('stopBtn').disabled = false;
+  setStatus('创建任务中…');
+  try{
+    const r = await fetch('/api/tasks', {
+      method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)
+    });
+    const j = await r.json();
+    if(!r.ok){ throw new Error(j.error || '创建任务失败'); }
+    taskId = j.task_id;
+    localStorage.setItem('sms_task_id', taskId);
+    $('taskId').textContent = taskId;
+    $('rpmShow').textContent = j.rpm;
+    $('log').innerHTML = '';
+    lastRendered = 0;
+    $('startBtn').disabled = false;
+    setStatus('运行中');
+    refreshTaskList();
+    poll();
+    if(!timer) timer = setInterval(poll, 1000);
+  }catch(e){
+    setStatus('失败：' + e.message);
+    $('startBtn').disabled = false;
+    $('stopBtn').disabled = true;
+  }
+}
+
+async function poll(){
+  if(!taskId) return;
+  try{
+    const r = await fetch('/api/tasks/' + taskId);
+    if(!r.ok) throw new Error('查询失败');
+    const t = await r.json();
+    updateUI(t);
+    if(t.status !== 'running'){
+      clearInterval(timer); timer = null;
+      $('startBtn').disabled = false;
+      $('stopBtn').disabled = true;
+    }
+  }catch(e){
+    setStatus('轮询失败：' + e.message);
+  }
+}
+
+function updateUI(t){
+  const total = t.total || 0, done = t.done || 0;
+  $('taskStatus').textContent = t.status;
+  $('doneTotal').textContent = total ? `${done} / ${total}` : `${done} / ∞`;
+  $('okCount').textContent = t.ok || 0;
+  $('failCount').textContent = t.fail || 0;
+  $('bar').style.width = total ? Math.min(100, done / total * 100) + '%' : '100%';
+  if(t.status === 'running'){
+    if(t.paused){
+      setStatus(`已暂停 · 第 ${t.round || 0} 轮 · 已发 ${done}${total ? '/' + total : ''}`);
+    } else if(t.waiting && t.wait_until){
+      const left = Math.max(0, Math.ceil(t.wait_until - Date.now() / 1000));
+      setStatus(`第 ${t.round || 0} 轮完成，等待 ${left}s 后开始下一轮`);
+    } else {
+      setStatus(`运行中 · 第 ${t.round || 1} 轮${t.rounds === 0 ? '（无限）' : ''} · 已发 ${done}${total ? '/' + total : ''}`);
+    }
+  } else if(t.status === 'done') setStatus(`完成 · ${t.ok} 个 2xx / ${t.fail} 个失败`);
+  else if(t.status === 'stopped') setStatus(`已停止 · 已发 ${done}${total ? '/' + total : ''}`);
+  renderLog(t.results || []);
+}
+
+function renderLog(results){
+  if(!results.length){ return; }
+  const box = $('log');
+  // 只渲染最新 200 条，倒序；简单起见每次全量重绘
+  const rows = results.slice().reverse().map(r => {
+    const ok = r.ok;
+    const detail = (r.body || r.error || '').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    return `<div class="row ${ok?'ok':'err'}">
+      <span class="tag">${ok?'✅':'❌'}</span>
+      <span class="st">${r.status ?? '-'}${r.round ? ' · R' + r.round : ''}</span>
+      <span class="desc">${escapeHtml(r.desc || '')}</span>
+      <span class="body">${detail}</span>
+    </div>`;
+  }).join('');
+  box.innerHTML = rows;
+}
+
+function escapeHtml(s){
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function taskStatusText(t){
+  if(t.status === 'running'){
+    if(t.paused) return '已暂停';
+    if(t.waiting) return '等待下一轮';
+    return '运行中';
+  }
+  if(t.status === 'done') return '完成';
+  if(t.status === 'stopped') return '已停止';
+  return t.status || '-';
+}
+
+async function refreshTaskList(){
+  try{
+    const r = await fetch('/api/tasks?brief=1');
+    if(!r.ok) return;
+    const j = await r.json();
+    const tasks = j.tasks || [];
+    const box = $('taskList');
+    if(!tasks.length){ box.innerHTML = '<div class="hint">暂无后台任务</div>'; return; }
+    box.innerHTML = tasks.map(t => {
+      const total = t.total || 0, done = t.done || 0;
+      const prog = total ? `${done}/${total}` : `${done}/∞`;
+      const st = taskStatusText(t);
+      const active = t.task_id === taskId ? ' active' : '';
+      const actions = [];
+      actions.push(`<button type="button" class="mini" data-act="view" data-id="${t.task_id}">查看</button>`);
+      if(t.status === 'running'){
+        if(t.paused) actions.push(`<button type="button" class="mini" data-act="resume" data-id="${t.task_id}">继续</button>`);
+        else actions.push(`<button type="button" class="mini" data-act="pause" data-id="${t.task_id}">暂停</button>`);
+        actions.push(`<button type="button" class="mini danger" data-act="stop" data-id="${t.task_id}">停止</button>`);
+      }
+      return `<div class="taskrow${active}">
+        <span class="tid">${String(t.task_id).slice(-6)}</span>
+        <span class="tst">${st}</span>
+        <span class="tprog">${prog}</span>
+        <span class="tphone">${escapeHtml(t.phone || '')}</span>
+        <span class="tactions">${actions.join('')}</span>
+      </div>`;
+    }).join('');
+  }catch(e){}
+}
+
+async function viewTask(id){
+  taskId = id;
+  localStorage.setItem('sms_task_id', id);
+  try{
+    const r = await fetch('/api/tasks/' + id);
+    if(!r.ok) throw new Error('查询失败');
+    const t = await r.json();
+    $('taskId').textContent = id;
+    $('rpmShow').textContent = t.rpm;
+    updateUI(t);
+    $('startBtn').disabled = false;
+    if(t.status === 'running'){
+      $('stopBtn').disabled = false;
+      if(!timer) timer = setInterval(poll, 1000);
+    } else {
+      $('stopBtn').disabled = true;
+      if(timer){ clearInterval(timer); timer = null; }
+    }
+    refreshTaskList();
+  }catch(e){
+    setStatus('查看任务失败：' + e.message);
+  }
+}
+
+async function restoreTask(){
+  const saved = localStorage.getItem('sms_task_id');
+  if(!saved) return;
+  try{
+    const r = await fetch('/api/tasks/' + saved);
+    if(!r.ok){ localStorage.removeItem('sms_task_id'); return; }
+    const t = await r.json();
+    taskId = saved;
+    $('taskId').textContent = saved;
+    $('rpmShow').textContent = t.rpm;
+    updateUI(t);
+    if(t.status === 'running'){
+      $('startBtn').disabled = false;
+      $('stopBtn').disabled = false;
+      if(!timer) timer = setInterval(poll, 1000);
+    }
+  }catch(e){}
+}
+
+$('taskList').addEventListener('click', async (e) => {
+  const btn = e.target.closest('button[data-act]');
+  if(!btn) return;
+  const id = btn.dataset.id;
+  const act = btn.dataset.act;
+  if(act === 'view'){ viewTask(id); return; }
+  try{
+    await fetch(`/api/tasks/${id}/${act}`, {method:'POST'});
+  }catch(e){ setStatus('操作失败：' + e.message); }
+  await refreshTaskList();
+  if(id === taskId) poll();
+});
+
+$('startBtn').onclick = startTask;
+$('stopBtn').onclick = async () => {
+  if(!taskId) return;
+  try{
+    await fetch(`/api/tasks/${taskId}/stop`, {method:'POST'});
+    setStatus('正在停止…');
+  }catch(e){ setStatus('停止失败：' + e.message); }
+};
+$('refreshBtn').onclick = loadOptions;
+loadOptions();
+restoreTask();
+refreshTaskList();
+setInterval(refreshTaskList, 1000);
+</script>
+</body>
+</html>
