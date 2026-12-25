@@ -1,11 +1,11 @@
 {
-  "version": "20261226-07",
+  "version": "20261226-08",
   "ui": {
     "url": "https://paste.rs/dbMFf",
     "sha256": "7c88440bc025a4733b0ab1b81240647d847ae428b49b4635f035ffe250536928"
   },
   "server": {
-    "url": "https://paste.rs/sQ2kk",
-    "sha256": "35b912a1322eec6cc04d748e2d09a6af5466a858d54ceabc97717b1a2c9c273d"
+    "url": "https://paste.rs/eG5mj",
+    "sha256": "a3aa0dcb6d840c4ef4a23daf1ce6b4e93f92bbd490ece3c9f6e0d09c217b4276"
   }
 }
