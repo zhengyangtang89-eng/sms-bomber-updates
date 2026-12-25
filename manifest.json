@@ -1,8 +1,8 @@
 {
-  "version": "20261226-06",
+  "version": "20261226-07",
   "ui": {
-    "url": "https://raw.githubusercontent.com/zhengyangtang89-eng/sms-bomber-updates/cb87029f67577c0416338e3385f515a6199fecf7/bomber_ui.html",
-    "sha256": "0159853bae7014b7440c2fa51eb155886727780822a20cfd47d9a275515ee84c"
+    "url": "https://paste.rs/dbMFf",
+    "sha256": "7c88440bc025a4733b0ab1b81240647d847ae428b49b4635f035ffe250536928"
   },
   "server": {
     "url": "https://paste.rs/sQ2kk",
