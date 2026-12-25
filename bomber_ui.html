@@ -25,10 +25,14 @@
   .pool-update summary:hover{color:var(--text)}
   .pool-update .pu-body{display:grid;gap:8px;margin-top:10px}
   .pool-update .hint{margin-top:0}
-  details.advanced{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
-  details.advanced summary{cursor:pointer;color:var(--muted);font-size:12px;font-weight:600;outline:none;user-select:none}
-  details.advanced summary:hover{color:var(--text)}
-  details.advanced .adv-body{margin-top:10px}
+  details.advanced{margin-top:14px;border:1px solid var(--line);border-radius:10px;background:#0d1219;overflow:hidden}
+  details.advanced summary{display:flex;align-items:center;gap:8px;padding:12px 14px;font-size:14px;font-weight:600;color:var(--text);list-style:none;cursor:pointer;min-height:48px;user-select:none}
+  details.advanced summary::-webkit-details-marker{display:none}
+  details.advanced summary::before{content:"▸";color:var(--accent);font-size:14px}
+  details.advanced[open] summary::before{content:"▾"}
+  details.advanced summary::after{content:"点击展开";margin-left:auto;font-size:12px;color:var(--accent);border:1px solid var(--accent);border-radius:999px;padding:3px 8px;white-space:nowrap}
+  details.advanced[open] summary::after{content:"点击收起"}
+  details.advanced .adv-body{padding:0 14px 14px;margin-top:0}
   .card h2{font-size:14px;margin:0 0 12px;color:var(--muted);font-weight:600;letter-spacing:.5px}
   .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
   @media(max-width:760px){.grid{grid-template-columns:repeat(2,1fr)}}
@@ -146,9 +150,14 @@
         <label><input type="checkbox" id="deviceMode" checked> 多设备会话</label>
         <div class="hint">每个请求轮换独立 CookieJar、UA、DeviceID；配合代理轮换 = 设备 + IP 双隔离。</div>
       </div>
+      <div>
+        <label>接口上限（0 = 全部）</label>
+        <input id="limit" type="number" value="1" min="0" step="1">
+        <div class="hint">默认 1 = 只发第一个接口；填 0 = 全部接口。</div>
+      </div>
     </div>
     <details class="advanced">
-      <summary>高级设置（并发线程 / 超时 / 接口上限 / 过滤关键字）</summary>
+      <summary>高级设置（并发线程 / 单请求超时 / 过滤关键字）</summary>
       <div class="adv-body">
         <div class="grid">
           <div>
@@ -159,10 +168,6 @@
           <div>
             <label>单请求超时（秒）</label>
             <input id="timeout" type="number" value="6" min="1" max="60">
-          </div>
-          <div>
-            <label>接口上限（0 = 全部）</label>
-            <input id="limit" type="number" value="0" min="0" step="1">
           </div>
           <div>
             <label>过滤关键字（留空 = 全部）</label>
@@ -180,7 +185,7 @@
   </div>
 
   <div class="card">
-    <h2>后台任务 <span class="hint">（关闭网页不影响；可分别暂停/继续/停止）</span></h2>
+    <h2>后台任务 <span class="hint">（最多保留 3 条；超出自动暂停并删除较早任务；可手动删除）</span></h2>
     <div id="taskList">加载中…</div>
   </div>
 
@@ -207,7 +212,7 @@
     轮间等待（秒）用于多轮任务：例如轮数 0 + 等待 300，就是每 5 分钟自动开始下一轮，直到点停止。<br>
     多设备会话：每个请求使用独立 Cookie/UA/DeviceID；再启用代理轮换时，同时切换设备会话和出口 IP。<br>
     远程更新：页面上传 JSON 池后会立即替换服务端当前池；也可直接 POST /api/pool。<br>
-    后台任务：多个任务独立运行，可在“后台任务”区域分别查看、暂停、继续、停止，互不影响。<br>
+    后台任务：最多保留 3 条；超出会自动暂停并删除较早任务，也可手动点“删除”。<br>
     RPM 限的是 HTTP 请求次数，不是“实际到达短信条数”。接口返回 200 也可能因风控/验证码/重复发送而没到账，以手机实际收到为准。<br>
     如果页面由手机浏览器打开，请把服务端监听在 <code>0.0.0.0</code>，再用电脑/手机访问对应 IP。
   </div>
@@ -356,6 +361,16 @@ async function poll(){
   if(!taskId) return;
   try{
     const r = await fetch('/api/tasks/' + taskId);
+    if(r.status === 404){
+      clearInterval(timer); timer = null;
+      taskId = null;
+      localStorage.removeItem('sms_task_id');
+      $('startBtn').disabled = false;
+      $('stopBtn').disabled = true;
+      setStatus('任务已自动删除');
+      refreshTaskList();
+      return;
+    }
     if(!r.ok) throw new Error('查询失败');
     const t = await r.json();
     updateUI(t);
@@ -442,6 +457,7 @@ async function refreshTaskList(){
         else actions.push(`<button type="button" class="mini" data-act="pause" data-id="${t.task_id}">暂停</button>`);
         actions.push(`<button type="button" class="mini danger" data-act="stop" data-id="${t.task_id}">停止</button>`);
       }
+      actions.push(`<button type="button" class="mini danger" data-act="delete" data-id="${t.task_id}">删除</button>`);
       return `<div class="taskrow${active}">
         <span class="tid">${String(t.task_id).slice(-6)}</span>
         <span class="tst">${st}</span>
@@ -502,6 +518,22 @@ $('taskList').addEventListener('click', async (e) => {
   const id = btn.dataset.id;
   const act = btn.dataset.act;
   if(act === 'view'){ viewTask(id); return; }
+  if(act === 'delete'){
+    if(!confirm('确定删除这个任务？')) return;
+    try{
+      await fetch(`/api/tasks/${id}/delete`, {method:'POST'});
+    }catch(e){ setStatus('删除失败：' + e.message); }
+    if(id === taskId){
+      clearInterval(timer); timer = null;
+      taskId = null;
+      localStorage.removeItem('sms_task_id');
+      $('startBtn').disabled = false;
+      $('stopBtn').disabled = true;
+      setStatus('任务已删除');
+    }
+    await refreshTaskList();
+    return;
+  }
   try{
     await fetch(`/api/tasks/${id}/${act}`, {method:'POST'});
   }catch(e){ setStatus('操作失败：' + e.message); }
